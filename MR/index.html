@@ -10784,9 +10784,15 @@ function openServiceEcardGallery(key, personName){
   mrTrack('ecard_gallery_view', {gallery_category:key,person_name:personName || ''});
   if(personName)mrTrack('ecard_person_view', {gallery_category:key,person_name:people[0].name});
   if(!personName){
-  const route=new URL(location.href);
-  route.searchParams.delete('case');route.searchParams.set('service','ecard');route.searchParams.set('gallery',key);route.hash='services';
-  history.replaceState({},'',route.pathname+route.search+route.hash);
+    const route=new URL(location.href);
+    const alreadyOnGallery=route.searchParams.get('service')==='ecard' && route.searchParams.get('gallery')===key;
+    if(!alreadyOnGallery){
+      route.searchParams.delete('case');
+      route.searchParams.set('service','ecard');
+      route.searchParams.set('gallery',key);
+      route.hash='services';
+      history.pushState({service:'ecard',gallery:key},'',route.pathname+route.search+route.hash);
+    }
   }
   const gallery=document.getElementById('serviceEcardGallery');
   if(!gallery.classList.contains('open'))serviceGalleryTrigger=document.activeElement;
@@ -10808,30 +10814,39 @@ function openServiceEcardGallery(key, personName){
     back.dataset.galleryBack='true';back.textContent='返回作品分類';
     back.addEventListener('click',()=>openServiceEcardGallery(key));
     head.insertBefore(back,head.querySelector('.ecard-viewer-close'));
-  }else{
-    gallery.querySelectorAll('.service-gallery-identity').forEach((identity,index)=>{
-      const button=document.createElement('button');
-      button.type='button';button.className='service-gallery-person-open';
-      button.textContent='查看個人作品 ↗';
-      button.setAttribute('aria-label','查看'+people[index].name+'的完整電子名片');
-      button.addEventListener('click',()=>openServiceEcardGallery(key,people[index].name));
-      identity.appendChild(button);
-    });
   }
   gallery.classList.add('open');gallery.setAttribute('aria-hidden','false');gallery.scrollTop=0;
   document.body.classList.add('ecard-viewer-open');
   gallery.querySelector('button').focus();
 }
-function closeServiceEcardGallery(){
+function closeServiceEcardGallery(updateRoute=true){
  const gallery=document.getElementById('serviceEcardGallery');
- if(gallery.dataset.singlePerson!=='true'){
-  const route=new URL(location.href);route.searchParams.delete('gallery');
+ if(updateRoute && gallery.dataset.singlePerson!=='true'){
+  const route=new URL(location.href);
+  route.searchParams.delete('gallery');
   history.replaceState({},'',route.pathname+route.search+route.hash);
  }
- gallery.classList.remove('open');gallery.setAttribute('aria-hidden','true');
+ gallery.classList.remove('open');
+ gallery.setAttribute('aria-hidden','true');
  document.body.classList.remove('ecard-viewer-open');
  if(serviceGalleryTrigger?.isConnected)serviceGalleryTrigger.focus();
 }
+window.addEventListener('popstate',()=>{
+  const gallery=document.getElementById('serviceEcardGallery');
+  const route=new URL(location.href);
+  const galleryKey=route.searchParams.get('gallery');
+
+  if(!galleryKey){
+    if(gallery?.classList.contains('open')) closeServiceEcardGallery(false);
+    return;
+  }
+
+  if(SERVICE_ECARD_GALLERY[galleryKey]){
+    const sameGallery=gallery?.classList.contains('open') && gallery.dataset.category===galleryKey && gallery.dataset.singlePerson!=='true';
+    if(!sameGallery) openServiceEcardGallery(galleryKey);
+  }
+});
+
 document.addEventListener('keydown',e=>{
  const gallery=document.getElementById('serviceEcardGallery');
  if(!gallery.classList.contains('open'))return;
