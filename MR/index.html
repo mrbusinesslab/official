@@ -8203,11 +8203,36 @@ img{
 #serviceEcardGallery button{cursor:pointer!important;}
 .service-gallery-list{max-width:1360px;margin:0 auto;padding:30px clamp(18px,4vw,56px) 64px;display:grid;gap:36px;}
 .service-gallery-person{min-width:0;padding-bottom:36px;border-bottom:1px solid var(--border);}
+.service-gallery-person.before-anonymous-showcase{border-bottom:0;padding-bottom:0;}
 .service-gallery-anonymous{min-width:0;margin-top:12px;padding:34px 0 0;border-top:3px double var(--gold);}
 .service-gallery-anonymous-head{margin:0 0 22px;padding-left:16px;border-left:3px solid var(--gold);}
 .service-gallery-anonymous-kicker{display:block;margin-bottom:5px;color:var(--gold);font-size:10px;font-weight:650;letter-spacing:.16em;}
 .service-gallery-anonymous-head h3{margin:0;font-size:22px;line-height:1.5;font-weight:600;color:var(--ink);}
 .service-gallery-anonymous-job{color:var(--ink2);font-size:.78em;font-weight:500;}
+/* Brand watermark over each anonymous sample page to discourage uncredited reuse. */
+.service-gallery-anonymous .service-gallery-row figure{position:relative;isolation:isolate;overflow:hidden;}
+.service-gallery-anonymous .service-gallery-row figure::after{
+  content:'MR BUSINESS LAB';
+  position:absolute;z-index:2;left:50%;top:48%;
+  transform:translate(-50%,-50%) rotate(-28deg);
+  width:145%;padding:10px 0;text-align:center;
+  color:rgba(255,255,255,.72);
+  background:rgba(24,30,29,.20);
+  border-top:1px solid rgba(255,255,255,.42);
+  border-bottom:1px solid rgba(255,255,255,.42);
+  font-size:clamp(12px,1.25vw,19px);font-weight:750;
+  letter-spacing:.18em;white-space:nowrap;
+  text-shadow:0 1px 3px rgba(0,0,0,.55);
+  pointer-events:none;
+}
+.service-gallery-anonymous .service-gallery-row figure::before{
+  content:'MR. business.lab';
+  position:absolute;z-index:2;right:8px;bottom:8px;
+  padding:4px 7px;border-radius:2px;
+  color:rgba(255,255,255,.94);background:rgba(20,20,18,.58);
+  font-size:10px;font-weight:650;letter-spacing:.06em;
+  pointer-events:none;
+}
 .service-gallery-person:last-child{border-bottom:0;padding-bottom:0;}
 .service-gallery-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;align-items:start;}
 .service-gallery-row figure{margin:0;min-width:0;background:#fff;}
@@ -10856,6 +10881,8 @@ async function appendAnonymousIndustryShowcase(container){
     const section=document.createElement('section');
     section.className='service-gallery-anonymous';
     section.innerHTML='<div class="service-gallery-anonymous-head"><span class="service-gallery-anonymous-kicker">ANONYMOUS SHOWCASE</span><h3>其他產業展示 <span class="service-gallery-anonymous-job">｜窗飾規劃</span></h3></div><div class="service-gallery-row">'+cards+'</div>';
+    const lastCase=container.querySelector('.service-gallery-person:last-child');
+    if(lastCase)lastCase.classList.add('before-anonymous-showcase');
     container.appendChild(section);
   }catch(error){
     console.error('匿名產業展示載入失敗',error);
