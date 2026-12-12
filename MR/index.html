@@ -10836,8 +10836,15 @@ function openServiceEcardGallery(key, personName){
       '<figure><img src="'+page.url+'" alt="'+person.name+'電子名片第 '+(i+1)+' 頁" loading="lazy" decoding="async"><div class="service-gallery-buttons" style="background:'+page.bg+'">'+page.buttons.map(button=>renderButtonVisual(button)).join('')+'</div></figure>'
     ).join('')+'</div></section>'
   ).join('');
-  // 工程．居家類的真實案例下方，追加匿名產業展示；不公開客戶姓名。
-  if(key==='engineering' && !personName) appendAnonymousIndustryShowcase(galleryList);
+  // 各分類的真實案例下方，追加對應職業的匿名產業展示。
+  if(key==='engineering' && !personName) appendAnonymousIndustryShowcase(galleryList,{
+    jsonUrl:'https://raw.githubusercontent.com/mrbusinesslab/MR_card/main/ai-MRbot/templates/case22_%E7%BE%8E%E5%84%80/showcase/card_showcase.json?v=20261212',
+    job:'窗飾規劃'
+  });
+  if(key==='finance' && !personName) appendAnonymousIndustryShowcase(galleryList,{
+    jsonUrl:'https://raw.githubusercontent.com/mrbusinesslab/MR_card/main/ai-MRbot/templates/case23_%E4%BB%BB%E6%9E%97/showcase/card_showcase.json?v=20261212',
+    job:'保險規劃・理賠諮詢'
+  });
   // Keep the category overview; only explicit person opens count as person views.
   const head=gallery.querySelector('.ecard-viewer-head');
   head.querySelector('[data-gallery-back]')?.remove();
@@ -10852,10 +10859,9 @@ function openServiceEcardGallery(key, personName){
   document.body.classList.add('ecard-viewer-open');
   gallery.querySelector('button').focus();
 }
-async function appendAnonymousIndustryShowcase(container){
-  const jsonUrl='https://raw.githubusercontent.com/mrbusinesslab/MR_card/main/ai-MRbot/templates/case22_%E7%BE%8E%E5%84%80/showcase/card_showcase.json?v=20261212';
+async function appendAnonymousIndustryShowcase(container,config){
   try{
-    const response=await fetch(jsonUrl,{cache:'no-store'});
+    const response=await fetch(config.jsonUrl,{cache:'no-store'});
     if(!response.ok)throw new Error('HTTP '+response.status);
     const data=await response.json();
     const bubbles=Array.isArray(data.contents)?data.contents:[];
@@ -10869,18 +10875,18 @@ async function appendAnonymousIndustryShowcase(container){
         return renderButtonVisual({
           text:textNode?.text||node.action.label||'',
           bg:node.backgroundColor||'#ffffff',
-          border:node.borderColor||'#00545C',
+          border:node.borderColor||'#0b8b23',
           borderWidth:node.borderWidth||'none',
-          color:textNode?.color||'#00545C'
+          color:textNode?.color||'#0b8b23'
         });
       }).join('');
       if(!imageNode?.url)return '';
-      return '<figure><img src="'+imageNode.url+'" alt="匿名產業展示第 '+(index+1)+' 頁" loading="lazy" decoding="async"><div class="service-gallery-buttons" style="background:'+(buttonWrap?.backgroundColor||'#fefefe')+'">'+buttons+'</div></figure>';
+      return '<figure><img src="'+imageNode.url+'" alt="匿名產業展示第 '+(index+1)+' 頁" loading="lazy" decoding="async"><div class="service-gallery-buttons" style="background:'+(buttonWrap?.backgroundColor||'#fdfdfe')+'">'+buttons+'</div></figure>';
     }).join('');
     if(!cards)return;
     const section=document.createElement('section');
     section.className='service-gallery-anonymous';
-    section.innerHTML='<div class="service-gallery-anonymous-head"><span class="service-gallery-anonymous-kicker">ANONYMOUS SHOWCASE</span><h3>其他產業展示 <span class="service-gallery-anonymous-job">｜窗飾規劃</span></h3></div><div class="service-gallery-row">'+cards+'</div>';
+    section.innerHTML='<div class="service-gallery-anonymous-head"><span class="service-gallery-anonymous-kicker">ANONYMOUS SHOWCASE</span><h3>其他產業展示 <span class="service-gallery-anonymous-job">｜'+config.job+'</span></h3></div><div class="service-gallery-row">'+cards+'</div>';
     const lastCase=container.querySelector('.service-gallery-person:last-child');
     if(lastCase)lastCase.classList.add('before-anonymous-showcase');
     container.appendChild(section);
