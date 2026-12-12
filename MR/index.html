@@ -10823,16 +10823,26 @@ function openServiceEcardGallery(key, personName){
   const titles={engineering:'工程．居家類',beauty:'美業．健康類',creative:'創意．教育．知識型',finance:'金融．保險．專業服務類',property:'房產．高單價業務類'};
   document.getElementById('serviceGalleryTitle').textContent=personName?personName+'｜電子名片':titles[key]+'｜'+people.length+' 組作品';
   const galleryList=document.getElementById('serviceGalleryList');
+  galleryList.dataset.showcaseToken=String(Number(galleryList.dataset.showcaseToken||0)+1);
   galleryList.innerHTML=people.map(person=>
     '<section class="service-gallery-person" aria-label="'+person.name+'電子名片"><header class="service-gallery-identity"><h3>'+person.name+'</h3><p><span>'+person.brand+'</span><span>'+person.job+'</span></p></header><div class="service-gallery-row">'+person.pages.map((page,i)=>
       '<figure><img src="'+page.url+'" alt="'+person.name+'電子名片第 '+(i+1)+' 頁" loading="lazy" decoding="async"><div class="service-gallery-buttons" style="background:'+page.bg+'">'+page.buttons.map(button=>renderButtonVisual(button)).join('')+'</div></figure>'
     ).join('')+'</div></section>'
   ).join('');
   // 各分類的真實案例下方，追加對應職業的匿名產業展示。
-  if(key==='engineering' && !personName) appendAnonymousIndustryShowcase(galleryList,{
-    jsonUrl:'https://raw.githubusercontent.com/mrbusinesslab/MR_card/main/ai-MRbot/templates/case22_%E7%BE%8E%E5%84%80/showcase/card_showcase.json?v=20261212',
-    job:'窗飾規劃'
-  });
+  if(key==='engineering' && !personName) {
+    const requestToken=galleryList.dataset.showcaseToken;
+    (async()=>{
+      await appendAnonymousIndustryShowcase(galleryList,{
+        jsonUrl:'https://raw.githubusercontent.com/mrbusinesslab/MR_card/main/ai-MRbot/templates/case22_%E7%BE%8E%E5%84%80/showcase/card_showcase.json?v=20261212',
+        job:'窗飾規劃'
+      },requestToken);
+      await appendAnonymousIndustryShowcase(galleryList,{
+        jsonUrl:'https://raw.githubusercontent.com/mrbusinesslab/MR_card/main/ai-MRbot/templates/case24_%E6%B8%85%E7%9A%93/showcase/card_showcase.json?v=20261212',
+        job:'室內設計・商業空間設計'
+      },requestToken);
+    })();
+  }
   if(key==='finance' && !personName) appendAnonymousIndustryShowcase(galleryList,{
     jsonUrl:'https://raw.githubusercontent.com/mrbusinesslab/MR_card/main/ai-MRbot/templates/case23_%E4%BB%BB%E6%9E%97/showcase/card_showcase.json?v=20261212',
     job:'保險規劃・理賠諮詢'
@@ -10851,7 +10861,7 @@ function openServiceEcardGallery(key, personName){
   document.body.classList.add('ecard-viewer-open');
   gallery.querySelector('button').focus();
 }
-async function appendAnonymousIndustryShowcase(container,config){
+async function appendAnonymousIndustryShowcase(container,config,requestToken=container.dataset.showcaseToken){
   try{
     const response=await fetch(config.jsonUrl,{cache:'no-store'});
     if(!response.ok)throw new Error('HTTP '+response.status);
@@ -10875,7 +10885,7 @@ async function appendAnonymousIndustryShowcase(container,config){
       if(!imageNode?.url)return '';
       return '<figure><img src="'+imageNode.url+'" alt="匿名產業展示第 '+(index+1)+' 頁" loading="lazy" decoding="async"><div class="service-gallery-buttons" style="background:'+(buttonWrap?.backgroundColor||'#fdfdfe')+'">'+buttons+'</div></figure>';
     }).join('');
-    if(!cards)return;
+    if(!cards||container.dataset.showcaseToken!==requestToken)return;
     const section=document.createElement('section');
     section.className='service-gallery-anonymous';
     section.innerHTML='<div class="service-gallery-anonymous-head"><span class="service-gallery-anonymous-kicker">ANONYMOUS SHOWCASE</span><h3>其他產業展示 <span class="service-gallery-anonymous-job">｜'+config.job+'</span></h3></div><div class="service-gallery-row">'+cards+'</div>';
