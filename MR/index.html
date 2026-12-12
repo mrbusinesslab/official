@@ -8203,6 +8203,9 @@ img{
 #serviceEcardGallery button{cursor:pointer!important;}
 .service-gallery-list{max-width:1360px;margin:0 auto;padding:30px clamp(18px,4vw,56px) 64px;display:grid;gap:36px;}
 .service-gallery-person{min-width:0;padding-bottom:36px;border-bottom:1px solid var(--border);}
+.service-gallery-anonymous{min-width:0;padding-top:30px;border-top:1px solid var(--border);}
+.service-gallery-anonymous-head{margin:0 0 20px;}
+.service-gallery-anonymous-head h3{margin:0;font-size:22px;line-height:1.5;font-weight:600;color:var(--ink);}
 .service-gallery-person:last-child{border-bottom:0;padding-bottom:0;}
 .service-gallery-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;align-items:start;}
 .service-gallery-row figure{margin:0;min-width:0;background:#fff;}
@@ -10800,11 +10803,14 @@ function openServiceEcardGallery(key, personName){
   gallery.dataset.category=key;
   const titles={engineering:'工程．居家類',beauty:'美業．健康類',creative:'創意．教育．知識型',finance:'金融．保險．專業服務類',property:'房產．高單價業務類'};
   document.getElementById('serviceGalleryTitle').textContent=personName?personName+'｜電子名片':titles[key]+'｜'+people.length+' 組作品';
-  document.getElementById('serviceGalleryList').innerHTML=people.map(person=>
+  const galleryList=document.getElementById('serviceGalleryList');
+  galleryList.innerHTML=people.map(person=>
     '<section class="service-gallery-person" aria-label="'+person.name+'電子名片"><header class="service-gallery-identity"><h3>'+person.name+'</h3><p><span>'+person.brand+'</span><span>'+person.job+'</span></p></header><div class="service-gallery-row">'+person.pages.map((page,i)=>
       '<figure><img src="'+page.url+'" alt="'+person.name+'電子名片第 '+(i+1)+' 頁" loading="lazy" decoding="async"><div class="service-gallery-buttons" style="background:'+page.bg+'">'+page.buttons.map(button=>renderButtonVisual(button)).join('')+'</div></figure>'
     ).join('')+'</div></section>'
   ).join('');
+  // 工程．居家類的真實案例下方，追加匿名產業展示；不公開客戶姓名。
+  if(key==='engineering' && !personName) appendAnonymousIndustryShowcase(galleryList);
   // Keep the category overview; only explicit person opens count as person views.
   const head=gallery.querySelector('.ecard-viewer-head');
   head.querySelector('[data-gallery-back]')?.remove();
@@ -10818,6 +10824,40 @@ function openServiceEcardGallery(key, personName){
   gallery.classList.add('open');gallery.setAttribute('aria-hidden','false');gallery.scrollTop=0;
   document.body.classList.add('ecard-viewer-open');
   gallery.querySelector('button').focus();
+}
+async function appendAnonymousIndustryShowcase(container){
+  const jsonUrl='https://raw.githubusercontent.com/mrbusinesslab/MR_card/main/ai-MRbot/templates/case22_%E7%BE%8E%E5%84%80/showcase/card_showcase.json?v=20261212';
+  try{
+    const response=await fetch(jsonUrl,{cache:'no-store'});
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    const data=await response.json();
+    const bubbles=Array.isArray(data.contents)?data.contents:[];
+    const cards=bubbles.map((bubble,index)=>{
+      const nodes=bubble?.body?.contents||[];
+      const imageNode=nodes.find(node=>node.type==='image');
+      const buttonWrap=nodes.find(node=>node.type==='box'&&Array.isArray(node.contents));
+      const buttonNodes=buttonWrap?.contents||[];
+      const buttons=buttonNodes.filter(node=>node.action).map(node=>{
+        const textNode=(node.contents||[]).flatMap(item=>item.contents||[]).find(item=>item.type==='text');
+        return renderButtonVisual({
+          text:textNode?.text||node.action.label||'',
+          bg:node.backgroundColor||'#ffffff',
+          border:node.borderColor||'#00545C',
+          borderWidth:node.borderWidth||'none',
+          color:textNode?.color||'#00545C'
+        });
+      }).join('');
+      if(!imageNode?.url)return '';
+      return '<figure><img src="'+imageNode.url+'" alt="匿名產業展示第 '+(index+1)+' 頁" loading="lazy" decoding="async"><div class="service-gallery-buttons" style="background:'+(buttonWrap?.backgroundColor||'#fefefe')+'">'+buttons+'</div></figure>';
+    }).join('');
+    if(!cards)return;
+    const section=document.createElement('section');
+    section.className='service-gallery-anonymous';
+    section.innerHTML='<div class="service-gallery-anonymous-head"><h3>其他產業展示</h3></div><div class="service-gallery-row">'+cards+'</div>';
+    container.appendChild(section);
+  }catch(error){
+    console.error('匿名產業展示載入失敗',error);
+  }
 }
 function closeServiceEcardGallery(updateRoute=true){
  const gallery=document.getElementById('serviceEcardGallery');
